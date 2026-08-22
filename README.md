@@ -31,6 +31,8 @@ The UI is served at `http://localhost:5173` and proxies `/api` to `localhost:808
 
 If you have an older `takehome` database volume around, recreate the Postgres container first: the `category` column changed from free text to an enum-backed string.
 
+Verified against a real stack, not just assumed: `docker-compose up --build` from a clean checkout, and again with `down` then `up` on cached images and an empty database, both start cleanly (backend up in 20-30s) and pass the full API check below. `depends_on: postgres` in the compose file has no healthcheck, so the backend can in principle start before Postgres is accepting connections — in practice Postgres is ready in ~2s against a ~20s Spring Boot startup, so the race has margin, but it is not a guarantee.
+
 ---
 
 ## Screens
@@ -144,7 +146,11 @@ backend/src/test/java/com/example/inventorymngt/
 frontend/src/
   lib/           api.ts (typed fetch + error surfacing), types.ts
   components/    layout/, StatusMessage, CategorySelect
-  features/      products/ (IMS), store/ + orders/ (OMS)
+  features/
+    products/    ProductListPage, ProductDetailPage, AddProductModal (IMS - pages)
+    store/       CatalogPage (page), StoreProductModal (dialog)
+    orders/      OrderHistoryPage (page), OrderModal (dialog)
+  index.css      Tailwind + HeroUI, plus the --field-border override above
 ```
 
 ---
@@ -154,6 +160,7 @@ frontend/src/
 - **`ProductEntitiy.price` is still a `Double`,** and the entity is still used directly as the IMS request/response body. Changing either is a structural change that was kept out of scope; new money fields on the order use `BigDecimal`. This is also what forces the `apply_to_ddl` setting above — moving price to `BigDecimal` would remove both the workaround and the float rounding. Worth revisiting.
 - **The class name `ProductEntitiy` keeps its original typo** so the diff stays reviewable.
 - **No integration or repository tests.** The suite mocks the persistence layer, so the derived queries (`findByDeletedAtIsNull`) and the pessimistic locking are exercised only by running the app, not by tests. A context-loading test would have caught the `@Digits` startup failure noted above.
-- **No frontend tests.** The React app has no test runner configured, so its behaviour is verified by running it.
+- **No frontend tests.** The React app has no test runner configured; its behaviour was verified by running it against the real Docker stack rather than by an automated suite.
 - **Schema comes from `ddl-auto=update`,** not versioned migrations.
-- **The frontend is not in `docker-compose`,** so `docker-compose up` alone does not serve the browser app.
+- **The frontend is not in `docker-compose`,** so `docker-compose up` alone does not serve the browser app — `pnpm dev` is still a separate step.
+- **`depends_on` on the `postgres` service has no healthcheck.** It has not lost the startup race in testing, but a `condition: service_healthy` would make that a guarantee instead of a margin. Left as-is since the compose file was kept unmodified from the original by choice.
