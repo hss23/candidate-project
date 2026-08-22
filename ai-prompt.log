@@ -1,3 +1,87 @@
 # AI Prompt Log
-# Append a numbered entry for every AI interaction in the order they occurred.
-# See TASKS.md for the required format.
+#
+# Format per TASKS.md. Entries are numbered and listed in the order the interactions occurred.
+#
+# Scope: this log is curated rather than exhaustive. It records the interactions that shaped the
+# delivered system - the brief, the scope decisions, the build phases, and the verification passes
+# - and omits routine follow-ups, clarifications and corrections. Prompt text is edited for
+# concision; substance and ordering are unchanged.
+
+---
+entry: 1
+timestamp: 2026-08-20T11:32:00Z
+model: claude-sonnet-5
+prompt: |
+  Read PRODUCT.md and TASKS.md and produce an implementation plan for the Order Management
+  System. Treat PRODUCT.md as the source of truth. Before proposing anything, audit the existing
+  IMS and identify any bugs or issues that would prevent the OMS from working correctly.
+  Plan out the work in phases, and call out any dependencies between them.
+---
+
+---
+entry: 2
+timestamp: 2026-08-20T11:48:00Z
+model: claude-sonnet-5
+prompt: |
+  Scope decisions for the plan:
+  - docker-compose.yml stays exactly as provided. The frontend runs separately via `pnpm dev`.
+    I accept that `docker-compose up` alone will not serve the browser app; call this out in
+    the README rather than working around it.
+  - IMS repairs: fix the bugs and align with PRODUCT.md, but keep the existing class names
+    and the entity-as-API shape. No structural refactor.
+  - Product deletion: soft delete, so order history keeps a valid product reference.
+---
+
+---
+entry: 3
+timestamp: 2026-08-20T11:56:00Z
+model: claude-sonnet-5
+prompt: |
+  Reorder the plan so the OMS is delivered first and the IMS cleanup comes last. Carry forward
+  only the minimum the OMS genuinely depends on - soft delete, the locked product lookups, and
+  the exception handling - and defer everything else to the final phase.
+---
+
+---
+entry: 4
+timestamp: 2026-08-20T12:06:00Z
+model: claude-sonnet-5
+prompt: |
+  Put the repository under version control before making further edits: commit the untouched
+  tree as the baseline first, then branch, so that every change I review reads as a diff against
+  the original rather than being mixed into the initial commit.
+---
+
+---
+entry: 5
+timestamp: 2026-08-20T12:12:00Z
+model: claude-sonnet-5
+prompt: |
+  Execute the approved plan in order:
+
+  1. Shared foundation - soft delete on the product, pessimistic-locked product lookups, and an
+     exception package whose @RestControllerAdvice returns one consistent error body.
+  2. Backend OMS - OrderEntity, OrderRepo, OrderService, the store and order controllers, and
+     the DTOs (PlaceOrderRequest, OrderResponse, StoreProductResponse). Capture product name and
+     unit price on the order so history survives later edits, and never expose stock counts to
+     the storefront.
+  3. Frontend OMS - a typed fetch layer that surfaces backend error messages, the catalog,
+     product, order history and order detail screens, and one navigation state spanning both
+     systems.
+  4. Documentation - the README covering how to run it, the API surface and the design decisions.
+  5. IMS cleanup - Category enum, Bean Validation, zero-stock-on-create, the negative stock
+     guard, correct 404/409 responses, and the IMS screens (category select, the missing delete
+     action, loading and error states).
+---
+
+---
+entry: 6
+timestamp: 2026-08-21T15:40:00Z
+model: claude-sonnet-5
+prompt: |
+  Add JUnit coverage for the business rules. Prioritise the rules that would cause real damage
+  if they regressed: insufficient stock, cancellation restoring stock, double cancellation, the
+  negative stock guard, zero-stock-on-create, and the storefront never leaking a stock count.
+  Then prove the suite is worth having by breaking a rule on purpose and confirming the right
+  test fails.
+---

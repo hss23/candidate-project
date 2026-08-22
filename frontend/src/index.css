@@ -1,2 +1,18 @@
 @import "tailwindcss";
 @import "@heroui/styles";
+
+/*
+ * HeroUI's default theme ships form fields (Input, Select, ...) with --field-border: transparent
+ * and --field-border-width: 0 - resting definition comes entirely from a very faint box-shadow
+ * (~4-6% black). That reads fine over a tinted page background, but our cards and modals are
+ * white, so unfocused fields become nearly invisible against them. Giving --field-border a real
+ * value fixes every field built on this token (Input, Select's trigger, ...) in one place, in
+ * the same neutral hue the rest of the theme already uses.
+ */
+:root {
+  --field-border-width: 1px;
+  /* 65% lightness is where this hue crosses the WCAG 1.4.11 3:1 contrast floor for UI
+     component boundaries against a white surface - measured by rendering it to a canvas and
+     computing relative luminance, not eyeballed. */
+  --field-border: oklch(65% 0.006 286.32);
+}
